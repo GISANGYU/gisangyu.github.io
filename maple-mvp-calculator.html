@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f2ed">
+  <title>메이플 MVP작 효율 계산기</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f2ed;
+      --white: #fffcf8;
+      --ink: #241a28;
+      --muted: #6d606d;
+      --line: #e7ddd8;
+      --plum: #361f3a;
+      --loss: #a3394e;
+      --gain: #17644d;
+      font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    input, select { font: inherit; }
+    a { color: inherit; text-underline-offset: .22em; }
+    :focus-visible { outline: 2px solid #9c4e84; outline-offset: 3px; }
+
+    .shell { width: min(1160px, calc(100% - 64px)); margin: auto; }
+    .masthead { display: flex; align-items: center; gap: 11px; min-height: 72px; font-size: .86rem; font-weight: 800; }
+    .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: #f2ded3; color: #833d3e; font-size: 1.25rem; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 40px;
+      align-items: center;
+      padding: 42px 44px;
+      border-radius: 26px;
+      background: radial-gradient(ellipse at 0 0, #563351, transparent 75%), var(--plum);
+      color: #fff8ee;
+    }
+    .hero h1 { font-size: clamp(2.05rem, 4.2vw, 3.6rem); letter-spacing: -.075em; line-height: 1.16; }
+    .hero h1 em { display: block; font-style: normal; color: #f7c2a6; }
+    .hero p { margin-top: 17px; color: #ecdce7; line-height: 1.6; font-size: .93rem; }
+
+    .settings { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; min-width: 0; }
+    .settings label { color: #f2e3ed; }
+    .settings .control { border-color: #795b75; background: #452d48; color: #fff8ee; }
+    .settings .control:focus-within { outline-color: #f7c2a6; }
+    .settings .control .unit { color: #f4d8e9; }
+    .settings select { color: inherit; background: transparent; padding-right: 25px; }
+    .settings option { color: var(--ink); background: var(--white); }
+    .settings .error { grid-column: 1 / -1; margin-top: -6px; color: #ffd3c8; }
+
+    .section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin: 34px 0 15px; }
+    .section-head h2 { letter-spacing: -.06em; font-size: 1.55rem; }
+    .section-head p { color: var(--muted); font-size: .84rem; line-height: 1.5; }
+    .summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px 18px;
+      min-height: 64px;
+      margin-bottom: 13px;
+      padding: 13px 19px;
+      border: 1px solid #e9d8e6;
+      border-radius: 15px;
+      background: #f4eaf2;
+    }
+    .summary h3 { font-size: .81rem; color: #654262; }
+    .summary p { margin-top: 4px; font-size: .95rem; font-weight: 750; word-break: keep-all; }
+    .summary output { font-variant-numeric: tabular-nums; font-size: .98rem; font-weight: 850; color: #5d3359; text-align: right; }
+
+    .items { display: grid; gap: 10px; }
+    .item { background: var(--white); border: 1px solid var(--line); border-radius: 16px; }
+    .item[data-best="true"] { border-color: #ac7ca6; }
+    .item-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .55fr) minmax(0, .85fr); gap: 20px; align-items: start; padding: 14px 19px; }
+    .product { min-width: 0; display: flex; align-items: center; gap: 13px; }
+    .art { flex: 0 0 61px; display: grid; place-items: center; width: 61px; height: 61px; overflow: hidden; border-radius: 12px; background: var(--tint); }
+    .art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .art .pixel { width: 45px; height: 44px; image-rendering: pixelated; }
+    .art .natural { width: 51px; height: 51px; }
+    .product h3 { font-size: 1.04rem; line-height: 1.35; letter-spacing: -.046em; word-break: keep-all; }
+    .product a { display: inline-block; margin-top: 4px; color: var(--muted); font-size: .72rem; }
+    .product a:hover { color: #80346b; }
+
+    label { display: block; margin-bottom: 5px; color: var(--muted); font-size: .78rem; font-weight: 750; }
+    .control { position: relative; display: flex; align-items: center; min-width: 0; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .control:focus-within { outline: 2px solid #9c4e84; outline-offset: 1px; }
+    .control input, .control select { width: 100%; min-width: 0; height: 38px; padding: 0 10px; border: 0; border-radius: inherit; outline: none; color: inherit; background: transparent; font-size: .93rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .control input::placeholder { color: #827581; font-weight: 450; }
+    .control .unit { flex-shrink: 0; margin-right: 10px; color: var(--muted); font-size: .76rem; font-weight: 700; }
+    .hint { font-size: .72rem; margin-top: 5px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; }
+    .error { color: var(--loss); }
+
+    .metrics { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); background: #faf5f2; border-radius: 0 0 15px 15px; }
+    .metrics div { min-width: 0; padding: 10px 12px 11px 19px; }
+    .metrics div + div { border-left: 1px solid var(--line); }
+    .metrics dt { color: var(--muted); font-size: .74rem; font-weight: 650; }
+    .metrics dd { margin-top: 4px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; font-size: .94rem; font-weight: 800; }
+    .metrics .per-eok { background: #f5e9ed; }
+    .metrics .loss { color: var(--loss); }
+    .metrics .gain { color: var(--gain); }
+    .metrics .empty { color: #857883; font-weight: 550; }
+
+    .total-card { background: var(--white); border: 1px solid var(--line); border-radius: 16px; }
+    .total-fields { display: grid; grid-template-columns: 1fr 1fr 1.35fr; align-items: start; gap: 16px; padding: 16px 19px; }
+    .total-fields > div { min-width: 0; }
+    .total-note { padding: 0 19px 12px; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+    .total-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .total-metrics dd { font-size: 1.07rem; }
+    .total-metrics div:last-child { border-radius: 0 0 15px 0; }
+    .payback-fields { grid-template-columns: 1fr 1fr; }
+    .payback-disclosure { margin-top: 8px; color: var(--muted); font-size: .77rem; line-height: 1.5; }
+    .payback-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .payback-metrics div:nth-child(n+4) { border-top: 1px solid var(--line); }
+    .payback-metrics div:nth-child(4) { border-left: 0; }
+    .payback-metrics div:last-child { border-radius: 0 0 15px 0; }
+    .storage-status { margin-top: 8px; color: var(--muted); font-size: .77rem; line-height: 1.5; }
+
+    .method { margin: 19px 0 35px; padding: 13px 16px; border: 1px solid var(--line); border-radius: 13px; color: var(--muted); font-size: .82rem; line-height: 1.65; }
+    .method summary { cursor: pointer; color: var(--ink); font-weight: 750; }
+    .method ul { margin: 7px 0; padding-left: 21px; }
+    .method p + p { margin-top: 6px; }
+
+    @media (max-width: 820px) {
+      .shell { width: calc(100% - 36px); }
+      .hero { padding: 26px; gap: 18px; }
+      .hero h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); }
+      .item-top { gap: 12px; padding-inline: 14px; }
+      .metrics div { padding-inline: 8px; }
+      .metrics dd { font-size: .83rem; }
+    }
+    @media (max-width: 620px) {
+      .masthead { min-height: 60px; }
+      .hero { grid-template-columns: 1fr; padding: 23px 19px; border-radius: 19px; }
+      .hero h1 em { display: inline-block; }
+      .hero p { margin-top: 9px; }
+      .section-head { margin-top: 25px; gap: 4px; }
+      .summary { grid-template-columns: 1fr; row-gap: 4px; padding-inline: 13px; }
+      .summary p { font-size: .85rem; }
+      .summary output { font-size: .82rem; text-align: left; }
+      .summary output:empty { display: none; }
+      .item-top { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+      .product { grid-column: 1 / -1; }
+      .art { flex-basis: 48px; width: 48px; height: 48px; }
+      .art .pixel, .art .natural { width: 40px; height: 40px; }
+      .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .metrics div:nth-child(n+4) { border-top: 1px solid var(--line); }
+      .metrics div:nth-child(4) { border-left: 0; }
+      .total-fields { grid-template-columns: 1fr 1fr; gap: 12px; padding-inline: 13px; }
+      .total-fields > div:last-child { grid-column: 1 / -1; }
+      .payback-fields { grid-template-columns: 1fr; }
+      .total-note { padding-inline: 13px; }
+    }
+    @media (max-width: 350px) {
+      .metrics div { padding-inline: 6px; }
+      .metrics dd { font-size: .75rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="masthead"><span class="mark" aria-hidden="true">₩</span>메이플스토리</header>
+    <main>
+      <section class="hero" aria-labelledby="title">
+        <div>
+          <h1 id="title">MVP작 <em>효율 계산기</em></h1>
+          <p>캐시 아이템을 경매장에 팔아 메소를 현금화할 때<br>품목별 회수율과 1억 메소당 손익을 비교해요.</p>
+        </div>
+        <div class="settings">
+          <div>
+            <label for="rate">1억 메소당 현금화 단가</label>
+            <div class="control"><input id="rate" inputmode="numeric" value="1,650" maxlength="14" autocomplete="off" aria-describedby="rate-error"><span class="unit" aria-hidden="true">원</span></div>
+          </div>
+          <div>
+            <label for="fee">경매장 판매 수수료</label>
+            <div class="control"><select id="fee"><option value="5">5% · 일반</option><option value="3" selected>3% · 혜택</option><option value="0">0% · 수수료 제외</option></select></div>
+          </div>
+          <span class="hint error" id="rate-error" hidden></span>
+        </div>
+      </section>
+
+      <section aria-labelledby="items-title">
+        <div class="section-head">
+          <h2 id="items-title">품목별 비교</h2>
+          <p>실결제액과 수수료 차감 전 경매장 시세를 1개 기준으로 입력하세요.</p>
+        </div>
+        <div class="summary" aria-live="polite">
+          <div><h3>회수율이 가장 높은 품목</h3><p id="best-name">경매장 시세를 입력하면 표시돼요.</p></div>
+          <output id="best-value"></output>
+        </div>
+        <div class="items" id="items"></div>
+        <noscript><p>손익을 계산하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+      </section>
+
+      <section aria-labelledby="total-title">
+        <div class="section-head">
+          <h2 id="total-title">총액 손익</h2>
+          <p>선택한 품목의 회수율을 총액에 비례 적용합니다.</p>
+        </div>
+        <div class="total-card">
+          <div class="total-fields">
+            <div>
+              <label for="total-basis">계산 기준</label>
+              <div class="control"><select id="total-basis"><option value="sale">현금 판매액</option><option value="cost" selected>캐시 결제액</option></select></div>
+            </div>
+            <div>
+              <label for="total-amount" id="total-amount-label">목표 현금 판매액</label>
+              <div class="control"><input id="total-amount" inputmode="numeric" value="1,500,000" maxlength="14" autocomplete="off" aria-describedby="total-amount-error"><span class="unit" aria-hidden="true">원</span></div>
+              <p class="hint" id="total-amount-error" hidden></p>
+            </div>
+            <div>
+              <label for="total-item">적용할 품목</label>
+              <div class="control"><select id="total-item"><option value="best">회수율이 가장 높은 품목</option></select></div>
+            </div>
+          </div>
+          <p class="total-note" id="total-note"></p>
+          <dl class="metrics total-metrics" aria-live="polite">
+            <div><dt>총 결제액</dt><dd id="total-cost" class="empty">—</dd></div>
+            <div><dt>총 현금 판매액</dt><dd id="total-sale" class="empty">—</dd></div>
+            <div class="per-eok"><dt>예상 총 손익</dt><dd id="total-profit" class="empty">—</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section aria-labelledby="payback-title">
+        <div class="section-head">
+          <h2 id="payback-title">메이플크레딧 페이백</h2>
+          <p>결제액의 5%를 적립해 프라임 에디셔널 큐브를 개당 20,000 크레딧에 구매하는 경우</p>
+        </div>
+        <div class="total-card">
+          <div class="total-fields payback-fields">
+            <div>
+              <label for="payback-budget">총 캐시 결제액</label>
+              <div class="control"><input id="payback-budget" inputmode="numeric" value="1,500,000" maxlength="14" autocomplete="off" aria-describedby="payback-budget-error"><span class="unit" aria-hidden="true">원</span></div>
+              <p class="hint" id="payback-budget-error" hidden></p>
+            </div>
+            <div>
+              <label for="cube-price">프라임 에디셔널 큐브 개당 경매장 시세</label>
+              <div class="control"><input id="cube-price" data-input="price" inputmode="decimal" value="1,190,000,000" placeholder="예: 1억 5천만" maxlength="45" autocomplete="off" aria-describedby="cube-price-error"><span class="unit" aria-hidden="true">메소</span></div>
+              <p class="hint" id="cube-price-error" hidden></p>
+            </div>
+          </div>
+          <p class="total-note" id="payback-note"></p>
+          <dl class="metrics payback-metrics" aria-live="polite">
+            <div><dt>적립 크레딧</dt><dd id="payback-earned" class="empty">—</dd></div>
+            <div><dt>구매 가능 큐브</dt><dd id="payback-count" class="empty">—</dd></div>
+            <div><dt>남는 크레딧</dt><dd id="payback-remainder" class="empty">—</dd></div>
+            <div><dt>기본 품목 손익</dt><dd id="payback-base" class="empty">—</dd></div>
+            <div><dt>큐브 추가 회수액</dt><dd id="payback-cash" class="empty">—</dd></div>
+            <div class="per-eok"><dt>큐브 포함 최종 손익</dt><dd id="payback-profit" class="empty">—</dd></div>
+          </dl>
+        </div>
+        <p class="payback-disclosure">공식 공지에 안내된 큐브 판매 기한은 2026년 11월 18일까지였습니다. 큐브를 구매해 경매장에서 판매할 수 있다고 가정합니다. <a href="https://maplestory.nexon.com/News/Update/813" target="_blank" rel="noopener">메이플크레딧 및 큐브 판매 공지</a></p>
+        <p class="storage-status" id="storage-status" role="status">같은 브라우저에서 이 파일을 다시 열면 입력값을 불러옵니다.</p>
+      </section>
+
+      <details class="method">
+        <summary>계산 기준과 출처</summary>
+        <ul>
+          <li>정산 메소 = 경매장 시세 × (1 − 판매 수수료율). 1메소 미만은 버립니다.</li>
+          <li>예상 회수액 = 정산 메소 ÷ 1억 × 현금화 단가. 개당 손익 = 예상 회수액 − 실결제액.</li>
+          <li>1억당 원가 = 실결제액 ÷ (정산 메소 ÷ 1억). 1억당 손익 = 현금화 단가 − 1억당 원가.</li>
+          <li>회수율 = 예상 회수액 ÷ 실결제액 × 100. 100% 미만이면 그 차이가 결제액 대비 손실률입니다.</li>
+          <li>페이백은 입력한 총 결제액 전부가 적립 대상 넥슨캐시 결제라고 가정합니다. 적립된 크레딧으로 구매할 수 있는 정수 개수의 큐브에 경매장 수수료와 현금화 단가를 적용합니다.</li>
+        </ul>
+        <p>0%는 수수료가 이미 반영된 정산 메소를 입력할 때도 사용할 수 있습니다. 가위를 장비에 사용해 파는 경우에는 장비 자체의 가치와 가위 사용으로 생기는 회수액을 고려해 시세를 입력하세요.</p>
+        <p>기본 결제액은 표시 가격 1캐시를 1원으로 환산한 값입니다. 충전 할인 등이 있으면 개당 실제 부담액을 입력하세요. 품목 이미지는 각 넥슨 공식 자료에서 가져왔습니다. <a href="https://gi.maplestory.nexon.com/Guide/GameInformation/ItemTrade/MapleAuction" target="_blank" rel="noopener">메이플 옥션 수수료</a></p>
+      </details>
+    </main>
+  </div>
+
+  <template id="item-template">
+    <article class="item">
+      <div class="item-top">
+        <div class="product">
+          <div class="art"><img alt=""></div>
+          <div><h3></h3><a target="_blank" rel="noopener">공식 자료 ↗</a></div>
+        </div>
+        <div>
+          <label data-label="cost">실결제액</label>
+          <div class="control"><input data-input="cost" inputmode="numeric" maxlength="14" autocomplete="off"><span class="unit" aria-hidden="true">원</span></div>
+          <p class="hint" data-hint="cost" hidden></p>
+        </div>
+        <div>
+          <label data-label="price">경매장 시세</label>
+          <div class="control"><input data-input="price" inputmode="decimal" placeholder="예: 1억 5천만" maxlength="45" autocomplete="off"><span class="unit" aria-hidden="true">메소</span></div>
+          <p class="hint" data-hint="price" hidden></p>
+        </div>
+      </div>
+      <dl class="metrics">
+        <div><dt>정산 메소</dt><dd data-result="mesos">—</dd></div>
+        <div><dt>예상 회수액</dt><dd data-result="cash">—</dd></div>
+        <div><dt>개당 손익</dt><dd data-result="itemProfit">—</dd></div>
+        <div><dt>1억당 원가</dt><dd data-result="eokCost">—</dd></div>
+        <div class="per-eok"><dt>1억당 손익</dt><dd data-result="eokProfit">—</dd></div>
+        <div><dt>회수율</dt><dd data-result="recovery">—</dd></div>
+      </dl>
+    </article>
+  </template>
+
+  <script>
+    'use strict';
+
+    const EOK = 100_000_000;
+    const MAX_MESOS = 10_000_000_000_000;
+    const MAX_WON = 1_000_000_000;
+    const CREDIT_PERCENT = 5;
+    const CUBE_CREDIT_COST = 20_000;
+    const STORAGE_KEY = 'maple-mvp-calculator.inputs.v1';
+    const moneyNumber = new Intl.NumberFormat('ko-KR');
+    const decimals = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
+
+    const products = [
+      { id: 'scissors', name: '플래티넘 카르마의 가위', cost: 5900, price: 283000000, tint: '#f6eaf6', art: 'pixel', source: 'https://maplestory.nexon.com/Guide/N23GameInformation/Articles/421', image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACIAAAAgCAYAAAB3j6rJAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAg/SURBVFhHtVdbcFXlFd5PlOmML44znRan9i0jtIw+xEBpR6QXMJiHPlBBGVocLoKAgwZSokgZUazhFhI9ATIJoRJAVJyGRExCkgPBkGASqImB3E/ukPvl5Nz2Xn+/78/Zm5wYUn1wzazZ//73Ont9e/1rfWsd40cSNYP+uCIiObhoZ46M3VZq9Bslw/9V1YWp6mPXFv08bDu94OFL4SXf9Eh46Ygy1GwxvHPECMwTI7hQGaE/ihFaHjJkudUpZTSZcN6gOu8UqewPd6hTH+xUWdDM5B2q9Vu3Ks7LVGmHdv5/MLbAKCa8NMSQh8TwR8kToVhxhd6WcusT657clqDlg53QN8w0hq6GIgcE9ybr8eSdqqn2inIdiNf33xfIOn01xh+TJaE4ybXSpEu+kVarXOott/RJo3VJ0q0uqYaZA+LMsfsAgkPSGrgrFeaIFIadqkYCSXr9BwAJSDKiMFcOmXuk2SqTKvOi7DN3SZK8KTVWvrlUVnkNibb6VQnMnePgOohoBe9K3WiVXPQ1S1nbIdkTCtsRSNrB16YHgo+ZBX0ED2IYCYA4LO3WBWmTSmtIPFJgZcqCwIsyP7BSqqwcc4Ws1yAGpHji5yriOEJj0lMxX1aWGBLX4ZJ3TJ8a4v6MIKYTHYl2q0rqrEJZa27CfRySMs7KkiQLLx411OJeQ6KmAuHa55GKLtiEcHRcU7lPEEUXM9Wxw9u/HxCdEzgOi5GYBEIeN5+3SuXMOL4UIKI7pgBpry92gPg7pJJrW6eCYM7g+mDR1cHEZE7wOGwQ1ETZYZ2XlH5DlnkMmWeDSHhluZLRetV2u1ht3xjrOGd1EIB9HA4InwxULpG4z+EL99MLHEfp6mBiMifCkSAIs0YKzFty0X9VXNa43IG5jkT8y7FKkKieb4vVlpeeVS11bqdEWR12TlAZLeTPXV1N+JBpj0eTFXmCJcrq+F1gtc4JHAcjQRAD62Wz2SOlNNcSHFCvbYjVIEhW5AmSlc0TtoaGpTPInJlyZNTvgNGMSbIiT7BEUR1MTObEgCHP+UvkeAOS1LTzAiCoPA53XoaOhM2YVH+XfBUaEY9O2EkABrqqVfPN86osd5/KSlpm298XTdtgTE1W5AmU6JghSwHi6XZDYrxl8u5NQ5782lC/tLySj58oCQ2qGyXn1Oa/L0UynnQiEeiVK1QcQwPvqQPdNzWIvH9vUZdOb1YF2Ru1Jv9jQSQY9g5N2wih+QdZEy7R6BY4r4eOlchbFbheN+RRG4jlbVZ3W26o0+nvqA0v/lm/0ByTAoLgmtrXeUuDyD39qu3Q0ctnACQRLWvifkJ0A0PvIG0TxCCc2iAYiZF8SbiGa6khv3Ab8nMzDCY40qK6WyvV+hf+pF9IILz2AsD5E9tVV9MVB0Q2fp+Jd3vYGoLi417huVcigaBCliNxZPwZWdNnyFOTQTAS/bnyOpjyyfwpQBiJLk+V+ujYXoB5Rr+UIIpyDqq9WxZHgMiCuvDuj+GDvrj/Zfa2SCBs5Xw4DKM2GE8GwUiERqWWIecXTwbCSHS1VKly9zm1ceXv1boVT6nOpqtqwW8eVv+Kf1rnxJGERdrZh3jPQbz7FHzwniBS/vlcJBAchz4aP8LG6rBB2IkHE/sHiiBsIDZjVpScVZtXL1Ku/auUO+d9x5Y6JSm15mdvVSlvOQR4X8CYC00kq4lkbUCylgFM4J5cxSNtTAmNNkWUqG/IA/Jy60hUXslW29bEqLT3Vuhn/omqucMr75MTYjSYlMTfqtTdi1XK7me1HQ4hkkdI24Fy+cRfL25vjeSDB25hWwMwx5p0iW5cvVRTdiFKdd2qJRpEyRfpOhKfZsarqEdnq20v/NoBMt4puako/VFwyk9n3Y+Grd6J0SBS7hgyp98lb/tbpZzzBLY0CDImySr/wnF1YO8mnRM8jqLcDB0Jgsg6ukF9lLrWceDrlmusjm6Q4AGQYTpI0T8sbQGMB2OcVXwyONYn9YnwSd8R0gKKr31CYoOgeA412FIZR3fqGZMgvoT+bcVix9mJw1tVxpGXNQhWB/fYP/xoARmYQ4rQDnrRFurQHjxoEz01cikFgNz7ZNcIfKTC1x74xO++K+CIKDYkLHU0CILHwUjYIEDbrWa46U3WkFdq+29IQneBHG4vkAyC6EWjvIyGefRxeb6jUj5HBOI6MbXdzpW0N+ELv5teAOQhzphY6pwIDDeroryTan7UzyacDUhLMcaAy8inIL6eyihQz+HFJ7GPnFjmelj+0pgnJxiNWmh7hVy4B1CDLXLd2ydNVekSX52pfqWdPkjCQ4tu5SQr31CrBuFrl8pBhJgjYAGo/ws4pmKuiCKIdOgH2E/CVzMneByMBKNA7auTy8N4Rynm1zcMeUw7m0nC5eSAYGLynl20E2MBZ9ACJOJUECCrqCTs74fTG7Cphq0N4rO1smm0R+pqzsqRXYbM1Y5mEhuEf7Q1AgRmiYZCvLAMXzpSJTnV6Mz/wddHgpBogjiPZz2wYWISRDlAMRKt1+QsQMzfashPtLOZxAbCEuVkZfcOjnf8a9CCjG/ErDIMninG3wlURzR6x1yCeA8jwykQIXIh3w0bVgcTcxB/J3gcZ/8qi34QCI53X5d+pt5NXDMBAjnDGfMeMt2HshsHzwyB9PxgYHZRNjD2jgaskYiNfXg2ABuWKKsjA79lTqAIZ2lHM4kNgsdBEFxTw/sGB13mRAlqvwGk1w8G9oKY2Mpho4VrklUHnl2HDXmCJbpjpiF5quA9GoitvA/vRQjYcjZKdA5KdN776E370Sj3omvvhr6BNa4L4XwecmPOA8nqgWIY/wN8EJAqRn8ZhgAAAABJRU5ErkJggg==' },
+      { id: 'goods', name: '블루 아카이브 굿즈 컬렉션', cost: 33000, price: 1625000000, tint: '#eee4fc', source: 'https://maplestory.nexon.com/News/CashShop/Sale/655', image: 'data:image/webp;base64,UklGRroOAABXRUJQVlA4IK4OAACQPACdASqQAHkAPj0ci0OiIaEU60VcIAPEswN8c8NrVBq9r3fzXrA/jPxtzkJ7+6PPH/lvUX+h/YA/Urzu/VF+33qH/XH9mPdZ/1364e67+5+oB/Yf9P1kHoAftd6an7e/CL/Zv+B+6ntU/+7rAL1aybefPaT91/eOrUtSzsT/NeanfT77P7f8Y/gI9b/5L8qeF1AH+Vf1r/b/3X92P736cupr3o/xf2zfYB+rH+w9ce+u859gb+a/3r9gPdj/qv+r95nu8+l/+X/n/gL/WL/d/nD/gvCL6Qp0xDUdHUto0Rma7aIE1qLRIuwAFEtjew0jcY95csMz9W4RdPIp63eorZ2j4CPTbbvCU2ua1TDMtU5jJlWRPpF8H9o5IWwviMOmYHssFY1YXOpCLK90bf99rOIHymGmUml43YIW7F8s/wju6IfdKSXAyKb2lKSQ+nRoYWOpXug2Zi3gYOyeKoT/w1V938zlext7UGZTq5PCveexdQ7fLGH7hIs3NRoLM1/WSHRYzaXUrKKTKyoKGcbfTNBZfO/KbQ4zgAuabM0zJpzXNay5ASy9tpI91gKNxYB/n4T03eupN9n9seEcHxPWxwfPLD9J2VONO5mMGpkT5unHVtHp0CjqLDR7DPGy/77HR46EpmYsGgPaCYoAAP77/S3F8z//LAea/hcBWw0jYaNA0Clt5WolxvkJYM8JxpaQfS+0MCMSsXlD3D70AJWAQj6n1zSgW9W3kt2F14xZ70v3cZMWCEDekFBmJUsPufs0JtImYIAknda2y8ups8Wec+xlknhIOA8ZMjvi3V/9F4vC6aSCtfE6pJ7/YJyuztasc04pt/hrBOjoEQmGbdTPqN/m/NYNRnpxcXRfPQIyULbUcOm8Wp5je5pToLYBpxF+SeV6Uid2xyzmUuvCwzon/siITp1NQYnzxnOGRMp/BR7GMx/8p9PNU/050+SALAxsCXIGYd5pQb3pzidBwZkkxmMHIPGQTwbyt2FtP4kraQvqr/VChXiSsrHTHSNquodwQJ96ms0z/DOVj80y5Rop15r/1h8wwj/7cDipeD0POwsZ+RRA6DXDIoMPO5BODmUFv/w0ChiQ6vU5+9/lWFwcrBcvK/lWtUou5Y7Wn+RtQnNgxpVReT/8o4LP6fH8g0PtP0eWW/AFmE4bK2eA0/ej+CVVo1s8GRE0b7C6ADb54di6S2rhz2Db2fFn/ioezhfQ/0cFRypkqYJOBqSrNrexL+LyU9Y47aiZw2XZiYTyMZWaJAUeehfjz+c1P2mhIndR/iSvdPjokse8j51f7b8su4Xe+tCmJH62wbtWTCpGvw3fyxqLoYYayMp8n9e5r1iDv5omXBrqFwUTH2e6gG/8yQ/j5pbju3e+Vzs/5WZh8z1lRnnTrcYKrrCyHkgR+ou70QpBcMjJqgCIrg9bOj68qDiAf8E94KXEylmIz0H8pVfQQN6Gc2fyHb6n/NvcAG00QRF9AU6vtDpd07kocx35Jn0rMyuizfvR7W5I8/mhGSZD/fHrYmZb6svtb7M579OJIfoyTmZFqd+fAzbiewUXCCot8E1Nou1NgKE9XtRqVwJ11ao9tZvKT/PXquDMhhs2PKX6dD/wmJRmgM74DNIVip8sTnkof+DfMhP2xpd/4bqWAos6Tl306GL/dHp3m83D3AfxFgzSKonQ8VVoRpHzvPE2PpNEZNh0kJKm40kGckj9B5irwcNxn0bGRWnwWNMoOMWFD9/foInsodZxkNUk673bd6xYbeZgS5C8oS0SZmLda41PleUKL+ceEQUzAukECMWjUNbPWVbImvk4Wjer7rzekdxgEGaNjIAhFaVJW1lpRz7Ii2BYv2PF13RUThmru8zqU/mlPy1sqXAM939mh/6F/O0HjpPduFd/v6PeY7ytPARslf/kQvr6PE67UG2tDfD5KNzL7i4j0sIJ55htK/kzk6+oDPAu8NJwHBRzjZ8ccgT5NFJROm/pG9OALv0a2hrWJ1/rG/mzs9z0v4DK/oOF8r2D3iJ99VFLo6nAkbZ9syiD3tW3IqSi28g8WKJP2P21YpXOX+Ryhi2A382noKLXmX/EfbbheF2MRkjW9Jh3h4cZf1tKvmaehOE2l7LaJRrTG+QPu8V+mIvIzS2j3JjL4Scd7RyZk5ECWWAb8ItrjCRoWCIm1bPTz2Pz2HR0p/SnCJ+10Tvt5KFEbI+Y23LT7AOv2fYRohL/MYsH+dluw5efuv1Qu4rHnVJ9nQZQGYC4S3jdc4p9lKzAEj1fEx2st3isqW2Tl5Rpsw4yR75ISXGcIHVr9D8YhufNU0RujZXxVfUbiuwqK1nZHaF6XkvmSA1iWlnpHZP7pjeKha7H+U45cYMdSfNKVEXL43jOHIXjDRw330zaFu2QTEyxEzjer8yvS+bvK1j3A8wSlYSrS7RshoHQJFqLF68qevZu+l3GkedoGw4oWUCB+qfphIpbOGXGxEXCt3vWl8R5/azzDBQfqPh2ZOjiQRufFxD/zfQM7AP/J3OT4FiI3ZxHI3k3Pv44VwROTrIhEn9HVDBSxjE7mjhtGWZIrJ+idf6fTkh+bBdTt6I5tL3KO9lnDGImSLN9wq4efwceM/YGVReRtAw9cjYzP1NR99jO7lWzvpyQb5JfuI1MqSJQ/u5Bqq6H3bCGj7GOve7XbFnX+w4ab96sOLyXJxszPLkvXS7+ro3MGu//WuK4p5dumT8r2iN0+zFx/CcYACSRALTl9KjrLk8RTRqSEflVCzKssf4rqsvjspXLAWOFf8DMrxbofJRj1bteXx9UMQ4XxsE8y3z7M7pwcEHvCEaN6WXFDsa5IiAoWrPdaiBl1EZ/TbKAqWnuJ60w30rvV0QnIxkdmER08dOXXsudfkh6RKolwSR/pklmA85T+ICjozzY5Sr9UgTNhN3wKQzBo0U+CP6cgb1yxR6PpVC+exySer5vDNMv6poaue4WOWXIz9lyMsKE9q2Az0k37HuA8umhYWAqJWoF/VmQGT3gQttVu7s1DEz7VXO6Nh/uTom3GAFgR6txlD5Sb6KA7B2WFCMdjgQ4L8ih5defKB53OsqOrKbwLxf6Glum3QRIIZK26w1CPx0uQIpdGvufdppKHEgMqNYMzRlyEaD1TnmAmW6r0IBZTVsc8VMBnL/vfkdpAbeEm+sYSUV76t7Yv+H/cP37wxesbNtIhz8Fsiv9mDDqvmP066uIiDZhu2/8+Mk5DaM7lBXmnAsugxhlWxfeQP5mPeWbbzwWzYsANnkSF+8mqWaZLMzkq5cRE34soDwMsTryj3AVOY8X23bpeGF2CweaVOY7ieT8JUWvY7+sjiKXa/B8xf1aG/k9ckLPKwXDdz+j/NYwEevB8zUh27Wo5ZtYP+/pP+4Iw0cz5IwvCI2pddpshzKTQ7n/5GZMyFw0K6tghu96GTJIyb9pIaUKGvdmmw/cXCHcoUb8zXtpDvNVCtIUCuUhUbNDrUuEvr0S1DpHnL6ozFWr5ChHOLm2dhVaaMvYKotCJdLUYt6aKqNQyj0SScf//f5HnXqPZTs1DhhEC7W9FvUPKPbhrxq2y7632G7dc6zEro9bDebXnmGHoj3K+K1sHcoWBYzq99zR4twKZjNXhPXDCiNldXAlDP/18nPA5oSn0WzY0QHzZwrV6hJ7mhIr13l3Fps6/9TK8nDaFfJ+LNV8KZOok6Fq6RbDlKvIvQ2xxDofuNIleqGSUKBBFteXioSG1NfW0M+fTFOY5WfX4ryFfMIH4j6GCzVpKUbq6N5E8T+enbrzB7qvjOHJbL6wWQvsQ+m2DyH58mTkFpIoJNDMTaTLgzFpy9zvZP8xzLa/vMsuMPHKzp7pNdTZgIc0Z/x+rGhas7KZDDXkaCv8plnO5OuvqtbW/jtHtEnrYMgefsl67dW+SyN3dcxGgG1j7remf++CEXvr0WkgORyD8TsxzG1n0mYdibEUv0xi0xDgOM3rkaKmfR6fgyIi5157H5HREFcK9a4UHG5IUhY+vrGIdpDoZrjUt6XAamTpEQEiSfRDXqwaskZ8tHjl4Bz/xOd9H01Z22tdb7UpfTN51ArLsEt/TxeIDCO6opKHG5PYcxUsaQi35UXCGzZI4Oj37ZKxGb/5pi4+ZdZqreK8VaBfUNl3t8kcyZHWKkhMHmwG/B0dpsf2haNMT+szjVidZQKUXvYeeOvtbGbb7D3A8V6kA/JOM/1YrVF4uG6esQaIQd3kSW88pjaZ21y8bxmJGtO1YudjIwk/WBTYkE21lGKtQWHUw7LxaJr+wAJ+El9Zmpz04OUrqQZ3AEOMEo870A7lH7wj36h5HCb7fC9HIDRVni3B4FBYQ+WQ9AZ8O6kzK0S2VoR1lgqqkT/LGskZ4sD3BGAwQeGleZ8rvit1AuGxzj57hwS5GOZ3UA8c0PztPCfIysgMCJhxalVv9lYktAvLqaENtcbM6NIKpO7+MTX2Bx4L6fk8uEs/VxiiuVJD34JjVPX7tb6pbBYNxswORyY+2AZ1DtPh3JYkw93gXHpYfiOs91gd8zoVGNS7eviZ0mCNaF+yl+CIT3Ycmd2hPwQ9DutVVovCYLI2aT2EQP5rrbFYXQY67osz18KHTyuHg6ZxRnSHPWII2/u7z75cg7k+LaFailNv6IQw+mpJRS1Trl2Z3WcCiQnD6BSlTRXxbvv021sOY1zduI6DUTwmpyj0t3XDLrQxxl0VSPjkmdA2/2SyvjoWESQ3TNEQxSCVsE7DmnS501Hr1cf/JIsnA+iEJhLsf7/7T7C+lbOqPJHdeuIaqH/t2ecCCmZIYjxGBQk0eRyZkEgqbTLx26b3XmWg5HDDBL8joSf8qDJgghSH9W+NfRiuh+HTcLQULrrzM3k+YEP4Vloqk3fAyLqieWi6ss9+al6x5iyVBKLlW1qCQbaa3153DxDl94lCyNtznagKDuNUSWWObg7vR5MSlYhfYhPr0Jy2vXQ/V8IS+MbfUbgE85S7S2wiS+I+buzb8BZGqeAYynuVGeTHbKT2UxQ03O4BovWAY6AAAA==' },
+      { id: 'outfit', name: '블루 아카이브 코디 컬렉션', cost: 99000, price: 4549999999, tint: '#e0f3fa', source: 'https://maplestory.nexon.com/News/CashShop/Sale/654', image: 'data:image/webp;base64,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' },
+      { id: 'royal', name: '메이플 로얄 스타일', cost: 44000, price: 1990000000, tint: '#fff', art: 'natural', source: 'https://maplestory.nexon.com/News/CashShop/Sale/653', image: 'data:image/webp;base64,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' },
+      { id: 'berry', name: '위습의 원더베리', cost: 54000, price: 2500000000, tint: '#fff', art: 'natural', source: 'https://maplestory.nexon.com/News/CashShop/Sale/646', image: 'data:image/webp;base64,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' }
+    ];
+
+    function parseWon(raw) {
+      const value = raw.trim();
+      if (!/^\d+$|^\d{1,3}(?:,\d{3})+$/.test(value)) return null;
+      const number = Number(value.replaceAll(',', ''));
+      return Number.isInteger(number) && number > 0 && number <= MAX_WON ? number : null;
+    }
+
+    function parseMesos(raw) {
+      const value = raw.trim().replace(/\s*메소$/, '').replace(/\s+/g, '');
+      if (/^\d+$|^\d{1,3}(?:,\d{3})+$/.test(value)) {
+        const price = Number(value.replaceAll(',', ''));
+        return price > 0 && price <= MAX_MESOS ? price : null;
+      }
+
+      const parts = value.match(/^(?:(\d+(?:\.\d{1,8})?)억)?(?:(\d+(?:\.\d{1,4})?|\d{1,3}(?:,\d{3})+|\d+천(?:\d{1,3})?)만)?(\d{1,4})?$/);
+      if (!parts || (!parts[1] && !parts[2])) return null;
+
+      const [thousands, remainder] = (parts[2] || '0').replaceAll(',', '').split('천');
+      const tenThousands = remainder === undefined ? Number(thousands) : Number(thousands) * 1000 + Number(remainder);
+      const price = Math.round(Number(parts[1] || 0) * EOK + tenThousands * 10_000 + Number(parts[3] || 0));
+      return price > 0 && price <= MAX_MESOS ? price : null;
+    }
+
+    function settleMesos(price, fee) {
+      return Math.floor(price * (100 - fee) / 100);
+    }
+
+    function calculate(cost, price, rate, fee) {
+      const mesos = settleMesos(price, fee);
+      const units = mesos / EOK;
+      const cash = units * rate;
+      const eokCost = mesos > 0 ? cost / units : null;
+      return {
+        mesos, cash, eokCost,
+        itemProfit: cash - cost,
+        eokProfit: eokCost === null ? null : rate - eokCost,
+        recovery: cash / cost * 100
+      };
+    }
+
+    const won = value => `${moneyNumber.format(Math.round(value))}원`;
+    const percent = value => `${decimals.format(value)}%`;
+    const profit = value => {
+      if (value === null) return '—';
+      if (Math.abs(value) < 1e-8) return '손익분기';
+      const amount = Math.abs(value) < 1 ? '1원 미만' : won(Math.abs(value));
+      return value < 0 ? `${amount} 손실` : `${amount} 이익`;
+    };
+
+    const rateField = document.querySelector('#rate');
+    const feeField = document.querySelector('#fee');
+    const rateError = document.querySelector('#rate-error');
+    const grid = document.querySelector('#items');
+    const template = document.querySelector('#item-template');
+    const bestName = document.querySelector('#best-name');
+    const bestValue = document.querySelector('#best-value');
+    const totalBasisField = document.querySelector('#total-basis');
+    const totalAmountField = document.querySelector('#total-amount');
+    const totalAmountLabel = document.querySelector('#total-amount-label');
+    const totalAmountError = document.querySelector('#total-amount-error');
+    const totalItemField = document.querySelector('#total-item');
+    const totalNote = document.querySelector('#total-note');
+    const totalCost = document.querySelector('#total-cost');
+    const totalSale = document.querySelector('#total-sale');
+    const totalProfit = document.querySelector('#total-profit');
+    const paybackBudgetField = document.querySelector('#payback-budget');
+    const paybackBudgetError = document.querySelector('#payback-budget-error');
+    const cubePriceField = document.querySelector('#cube-price');
+    const cubePriceError = document.querySelector('#cube-price-error');
+    const paybackNote = document.querySelector('#payback-note');
+    const paybackEarned = document.querySelector('#payback-earned');
+    const paybackCount = document.querySelector('#payback-count');
+    const paybackRemainder = document.querySelector('#payback-remainder');
+    const paybackBase = document.querySelector('#payback-base');
+    const paybackCash = document.querySelector('#payback-cash');
+    const paybackProfit = document.querySelector('#payback-profit');
+    const storageStatus = document.querySelector('#storage-status');
+
+    const rows = products.map(product => {
+      const element = template.content.firstElementChild.cloneNode(true);
+      const heading = element.querySelector('h3');
+      heading.id = `${product.id}-name`;
+      heading.textContent = product.name;
+      element.setAttribute('aria-labelledby', heading.id);
+      const art = element.querySelector('.art');
+      art.style.setProperty('--tint', product.tint);
+      const img = art.querySelector('img');
+      img.src = product.image;
+      if (product.art) img.classList.add(product.art);
+      const source = element.querySelector('a');
+      source.href = product.source;
+      source.setAttribute('aria-label', `${product.name} 공식 자료`);
+
+      const fields = {};
+      const hints = {};
+      for (const key of ['cost', 'price']) {
+        const id = `${product.id}-${key}`;
+        fields[key] = element.querySelector(`[data-input="${key}"]`);
+        fields[key].id = id;
+        hints[key] = element.querySelector(`[data-hint="${key}"]`);
+        hints[key].id = `${id}-hint`;
+        fields[key].setAttribute('aria-describedby', hints[key].id);
+        const label = element.querySelector(`[data-label="${key}"]`);
+        label.htmlFor = id;
+        label.id = `${id}-label`;
+        fields[key].setAttribute('aria-labelledby', `${heading.id} ${label.id}`);
+      }
+      fields.cost.value = moneyNumber.format(product.cost);
+      if (product.price) fields.price.value = moneyNumber.format(product.price);
+      const results = Object.fromEntries([...element.querySelectorAll('[data-result]')].map(cell => [cell.dataset.result, cell]));
+      grid.append(element);
+      totalItemField.add(new Option(product.name, product.id));
+      return { ...product, element, fields, hints, results };
+    });
+
+    const savedFields = [rateField, feeField, totalBasisField, totalAmountField, totalItemField, paybackBudgetField, cubePriceField,
+      ...rows.flatMap(row => [row.fields.cost, row.fields.price])];
+
+    function formatInput(field, value) {
+      const amount = field.dataset.input === 'price' ? parseMesos(value) : parseWon(value);
+      return amount === null ? value : moneyNumber.format(amount);
+    }
+
+    function restoreInputs() {
+      let stored;
+      try {
+        stored = localStorage.getItem(STORAGE_KEY);
+      } catch {
+        storageStatus.textContent = '이 브라우저에서 입력값을 자동 저장할 수 없습니다.';
+        return;
+      }
+
+      let values;
+      try {
+        values = JSON.parse(stored);
+      } catch {
+        return;
+      }
+      for (const field of savedFields) {
+        const value = values?.[field.id];
+        if (typeof value !== 'string') continue;
+        if (field instanceof HTMLSelectElement) {
+          if (Array.from(field.options).some(option => option.value === value)) field.value = value;
+        } else {
+          field.value = formatInput(field, value);
+        }
+      }
+    }
+
+    function saveInputs() {
+      try {
+        const values = Object.fromEntries(savedFields.map(field => [field.id, field.value]));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
+      } catch {
+        storageStatus.textContent = '이 브라우저에서 입력값을 자동 저장할 수 없습니다.';
+      }
+    }
+
+    function setHint(field, hint, message, isError) {
+      hint.textContent = message;
+      hint.hidden = !message;
+      hint.classList.toggle('error', isError);
+      field.setAttribute('aria-invalid', String(isError));
+    }
+
+    function setResult(cell, label, signedAmount = null) {
+      cell.textContent = label;
+      cell.classList.toggle('empty', label === '—');
+      cell.classList.toggle('loss', signedAmount < -1e-8);
+      cell.classList.toggle('gain', signedAmount > 1e-8);
+    }
+
+    function updateTotal(item) {
+      const amount = parseWon(totalAmountField.value);
+      const saleBasis = totalBasisField.value === 'sale';
+      totalAmountLabel.textContent = saleBasis ? '목표 현금 판매액' : '캐시 결제 예산';
+      setHint(totalAmountField, totalAmountError, amount === null ? '총액을 1원~10억원 사이로 입력하세요.' : '', amount === null);
+
+      let cost = null;
+      let sale = null;
+      const recovery = item ? item.cash / item.cost : null;
+      if (item && amount !== null && (!saleBasis || recovery > 0)) {
+        cost = saleBasis ? amount / recovery : amount;
+        sale = saleBasis ? amount : amount * recovery;
+      }
+
+      if (!item) {
+        totalNote.textContent = '위에서 현금화 단가와 적용할 품목의 결제액, 경매장 시세를 확인하세요.';
+      } else if (saleBasis && recovery === 0) {
+        totalNote.textContent = `${item.name}의 정산 메소가 0이어서 목표 판매액을 계산할 수 없습니다.`;
+      } else {
+        totalNote.textContent = `${item.name} · 회수율 ${percent(item.recovery)}`;
+      }
+      const totalDifference = cost === null ? null : sale - cost;
+      setResult(totalCost, cost === null ? '—' : won(cost));
+      setResult(totalSale, sale === null ? '—' : won(sale));
+      setResult(totalProfit, profit(totalDifference), totalDifference);
+    }
+
+    function updatePayback(item, rate, fee) {
+      const budget = parseWon(paybackBudgetField.value);
+      const unitPrice = parseMesos(cubePriceField.value);
+      const invalidPrice = cubePriceField.value.trim() !== '' && unitPrice === null;
+      setHint(paybackBudgetField, paybackBudgetError, budget === null ? '결제액을 1원~10억원 사이로 입력하세요.' : '', budget === null);
+      setHint(cubePriceField, cubePriceError, invalidPrice ? '예: 150,000,000 · 1.5억 · 1억 5천만 (최대 10조)' : '', invalidPrice);
+
+      const credits = budget === null ? null : Math.floor(budget * CREDIT_PERCENT / 100);
+      const cubes = credits === null ? null : Math.floor(credits / CUBE_CREDIT_COST);
+      const remainder = credits === null ? null : credits % CUBE_CREDIT_COST;
+      const baseProfit = budget !== null && item ? budget * item.itemProfit / item.cost : null;
+      let cubeCash = null;
+      if (cubes === 0) {
+        cubeCash = 0;
+      } else if (cubes !== null && unitPrice !== null && rate !== null) {
+        cubeCash = settleMesos(unitPrice, fee) / EOK * rate * cubes;
+      }
+      const combinedProfit = baseProfit !== null && cubeCash !== null ? baseProfit + cubeCash : null;
+
+      if (!item) {
+        paybackNote.textContent = '위의 총액 손익에서 적용할 품목을 선택하고 품목 시세를 입력하세요.';
+      } else if (cubes > 0 && unitPrice === null) {
+        paybackNote.textContent = `적용 품목 ${item.name} · 큐브 시세를 입력하면 최종 손익이 표시됩니다.`;
+      } else {
+        paybackNote.textContent = `적용 품목 ${item.name} · 회수율 ${percent(item.recovery)}`;
+      }
+
+      setResult(paybackEarned, credits === null ? '—' : `${moneyNumber.format(credits)} 크레딧`);
+      setResult(paybackCount, cubes === null ? '—' : `${moneyNumber.format(cubes)}개`);
+      setResult(paybackRemainder, remainder === null ? '—' : `${moneyNumber.format(remainder)} 크레딧`);
+      setResult(paybackBase, profit(baseProfit), baseProfit);
+      setResult(paybackCash, cubeCash === null ? '—' : won(cubeCash));
+      setResult(paybackProfit, profit(combinedProfit), combinedProfit);
+    }
+
+    function update() {
+      const rate = parseWon(rateField.value);
+      const fee = Number(feeField.value);
+      setHint(rateField, rateError, rate === null ? '현금화 단가를 1원~10억원 사이로 입력하세요.' : '', rate === null);
+
+      let best = null;
+      let selected = null;
+      for (const row of rows) {
+        const cost = parseWon(row.fields.cost.value);
+        const price = parseMesos(row.fields.price.value);
+        const hasAuctionInput = row.fields.price.value.trim() !== '';
+        setHint(row.fields.cost, row.hints.cost, cost === null ? '실결제액을 1원~10억원 사이로 입력하세요.' : '', cost === null);
+        const invalidPrice = hasAuctionInput && price === null;
+        const priceHint = invalidPrice ? '예: 150,000,000 · 1.5억 · 1억 5천만 (최대 10조)' : '';
+        setHint(row.fields.price, row.hints.price, priceHint, invalidPrice);
+
+        const result = cost !== null && price !== null && rate !== null ? calculate(cost, price, rate, fee) : null;
+        const labels = result && {
+          mesos: moneyNumber.format(result.mesos),
+          cash: won(result.cash),
+          itemProfit: profit(result.itemProfit),
+          eokCost: result.eokCost === null ? '—' : won(result.eokCost),
+          eokProfit: profit(result.eokProfit),
+          recovery: percent(result.recovery)
+        };
+        for (const [key, cell] of Object.entries(row.results)) {
+          const signed = key === 'itemProfit' || key === 'eokProfit';
+          setResult(cell, labels?.[key] ?? '—', signed ? result?.[key] : null);
+        }
+        if (!result) continue;
+        const item = { id: row.id, name: row.name, cost, ...result };
+        if (row.id === totalItemField.value) selected = item;
+        if (result.eokCost !== null && (!best || result.recovery > best.recovery)) {
+          best = item;
+        }
+      }
+
+      for (const row of rows) row.element.dataset.best = String(best?.id === row.id);
+      bestName.textContent = best ? best.name : '경매장 시세를 입력하면 표시돼요.';
+      bestValue.textContent = best ? `회수율 ${percent(best.recovery)} · 1억당 원가 ${won(best.eokCost)}` : '';
+      const appliedItem = totalItemField.value === 'best' ? best : selected;
+      updateTotal(appliedItem);
+      updatePayback(appliedItem, rate, fee);
+    }
+
+    function updateAndSave() {
+      update();
+      saveInputs();
+    }
+
+    const main = document.querySelector('main');
+    main.addEventListener('input', event => {
+      if (event.target instanceof HTMLInputElement) updateAndSave();
+    });
+    main.addEventListener('change', event => {
+      if (event.target instanceof HTMLSelectElement) updateAndSave();
+    });
+    main.addEventListener('focusout', event => {
+      const field = event.target;
+      if (!(field instanceof HTMLInputElement)) return;
+      const formatted = formatInput(field, field.value);
+      if (field.value === formatted) return;
+      field.value = formatted;
+      saveInputs();
+    });
+    restoreInputs();
+    update();
+  </script>
+</body>
+</html>
