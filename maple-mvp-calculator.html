@@ -113,7 +113,14 @@
     .total-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .total-metrics dd { font-size: 1.07rem; }
     .total-metrics div:last-child { border-radius: 0 0 15px 0; }
-    .payback-fields { grid-template-columns: 1fr 1fr; }
+    .payback-fields { grid-template-columns: 1fr; }
+    .reward-table { display: grid; gap: 10px; padding: 0 19px 16px; }
+    .reward-row { display: grid; grid-template-columns: 1.1fr 1fr 1.4fr 1fr; gap: 12px; align-items: start; padding: 12px; border: 1px solid var(--line); border-radius: 11px; }
+    .reward-row.is-best { border-color: #c9a227; background: #fffaf0; }
+    .reward-row > div { min-width: 0; }
+    .reward-name { font-weight: 800; padding-top: 22px; }
+    .reward-badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #c9a227; color: #fff; font-size: .68rem; vertical-align: 2px; }
+    .reward-yield dd { margin: 0; padding-top: 9px; font-weight: 800; font-variant-numeric: tabular-nums; }
     .payback-disclosure { margin-top: 8px; color: var(--muted); font-size: .77rem; line-height: 1.5; }
     .payback-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .payback-metrics div:nth-child(n+4) { border-top: 1px solid var(--line); }
@@ -154,6 +161,9 @@
       .total-fields { grid-template-columns: 1fr 1fr; gap: 12px; padding-inline: 13px; }
       .total-fields > div:last-child { grid-column: 1 / -1; }
       .payback-fields { grid-template-columns: 1fr; }
+      .reward-row { grid-template-columns: 1fr 1fr; }
+      .reward-name { grid-column: 1 / -1; padding-top: 0; }
+      .reward-table { padding-inline: 13px; }
       .total-note { padding-inline: 13px; }
     }
     @media (max-width: 350px) {
@@ -230,7 +240,7 @@
       <section aria-labelledby="payback-title">
         <div class="section-head">
           <h2 id="payback-title">메이플크레딧 페이백</h2>
-          <p>결제액의 5%를 적립해 프라임 에디셔널 큐브를 개당 20,000 크레딧에 구매하는 경우</p>
+          <p>결제액의 5%를 적립해 크레딧샵 품목을 사서 경매장에 파는 경우, 크레딧당 회수액이 가장 높은 품목부터 구매합니다.</p>
         </div>
         <div class="total-card">
           <div class="total-fields payback-fields">
@@ -239,23 +249,19 @@
               <div class="control"><input id="payback-budget" inputmode="numeric" value="1,500,000" maxlength="14" autocomplete="off" aria-describedby="payback-budget-error"><span class="unit" aria-hidden="true">원</span></div>
               <p class="hint" id="payback-budget-error" hidden></p>
             </div>
-            <div>
-              <label for="cube-price">프라임 에디셔널 큐브 개당 경매장 시세</label>
-              <div class="control"><input id="cube-price" data-input="price" inputmode="decimal" value="1,190,000,000" placeholder="예: 1억 5천만" maxlength="45" autocomplete="off" aria-describedby="cube-price-error"><span class="unit" aria-hidden="true">메소</span></div>
-              <p class="hint" id="cube-price-error" hidden></p>
-            </div>
           </div>
+          <div class="reward-table" id="reward-table"></div>
           <p class="total-note" id="payback-note"></p>
           <dl class="metrics payback-metrics" aria-live="polite">
             <div><dt>적립 크레딧</dt><dd id="payback-earned" class="empty">—</dd></div>
-            <div><dt>구매 가능 큐브</dt><dd id="payback-count" class="empty">—</dd></div>
+            <div><dt>구매 계획</dt><dd id="payback-count" class="empty">—</dd></div>
             <div><dt>남는 크레딧</dt><dd id="payback-remainder" class="empty">—</dd></div>
             <div><dt>기본 품목 손익</dt><dd id="payback-base" class="empty">—</dd></div>
-            <div><dt>큐브 추가 회수액</dt><dd id="payback-cash" class="empty">—</dd></div>
-            <div class="per-eok"><dt>큐브 포함 최종 손익</dt><dd id="payback-profit" class="empty">—</dd></div>
+            <div><dt>페이백 추가 회수액</dt><dd id="payback-cash" class="empty">—</dd></div>
+            <div class="per-eok"><dt>페이백 포함 최종 손익</dt><dd id="payback-profit" class="empty">—</dd></div>
           </dl>
         </div>
-        <p class="payback-disclosure">공식 공지에 안내된 큐브 판매 기한은 2026년 11월 18일까지였습니다. 큐브를 구매해 경매장에서 판매할 수 있다고 가정합니다. <a href="https://maplestory.nexon.com/News/Update/813" target="_blank" rel="noopener">메이플크레딧 및 큐브 판매 공지</a></p>
+        <p class="payback-disclosure">크레딧 가격은 기본값이 공지 기준(프라임 에디셔널 큐브 20,000, 프라임 큐브 10,000, 솔 에르다 9,900)이며 직접 수정할 수 있습니다. 시세를 입력한 품목만 비교에 포함됩니다. 구매한 품목을 경매장에서 판매할 수 있다고 가정합니다. <a href="https://maplestory.nexon.com/News/Update/813" target="_blank" rel="noopener">메이플크레딧 및 큐브 판매 공지</a></p>
         <p class="storage-status" id="storage-status" role="status">같은 브라우저에서 이 파일을 다시 열면 입력값을 불러옵니다.</p>
       </section>
 
@@ -266,7 +272,7 @@
           <li>예상 회수액 = 정산 메소 ÷ 1억 × 현금화 단가. 개당 손익 = 예상 회수액 − 실결제액.</li>
           <li>1억당 원가 = 실결제액 ÷ (정산 메소 ÷ 1억). 1억당 손익 = 현금화 단가 − 1억당 원가.</li>
           <li>회수율 = 예상 회수액 ÷ 실결제액 × 100. 100% 미만이면 그 차이가 결제액 대비 손실률입니다.</li>
-          <li>페이백은 입력한 총 결제액 전부가 적립 대상 넥슨캐시 결제라고 가정합니다. 적립된 크레딧으로 구매할 수 있는 정수 개수의 큐브에 경매장 수수료와 현금화 단가를 적용합니다.</li>
+          <li>페이백은 입력한 총 결제액 전부가 적립 대상 넥슨캐시 결제라고 가정합니다. 각 품목의 크레딧당 회수액(정산 메소 ÷ 1억 × 현금화 단가 ÷ 크레딧 가격)을 비교해 가장 높은 품목을 최대한 사고, 남는 크레딧으로 살 수 있는 다음 품목을 순서대로 삽니다.</li>
         </ul>
         <p>0%는 수수료가 이미 반영된 정산 메소를 입력할 때도 사용할 수 있습니다. 가위를 장비에 사용해 파는 경우에는 장비 자체의 가치와 가위 사용으로 생기는 회수액을 고려해 시세를 입력하세요.</p>
         <p>기본 결제액은 표시 가격 1캐시를 1원으로 환산한 값입니다. 충전 할인 등이 있으면 개당 실제 부담액을 입력하세요. 품목 이미지는 각 넥슨 공식 자료에서 가져왔습니다. <a href="https://gi.maplestory.nexon.com/Guide/GameInformation/ItemTrade/MapleAuction" target="_blank" rel="noopener">메이플 옥션 수수료</a></p>
@@ -310,7 +316,11 @@
     const MAX_MESOS = 10_000_000_000_000;
     const MAX_WON = 1_000_000_000;
     const CREDIT_PERCENT = 5;
-    const CUBE_CREDIT_COST = 20_000;
+    const rewards = [
+      { id: 'prime', name: '프라임 에디셔널 큐브', credit: 20000, priceId: 'cube-price', price: 1190000000 },
+      { id: 'sol', name: '솔 에르다', credit: 9900 },
+      { id: 'primecube', name: '프라임 큐브', credit: 10000 }
+    ];
     const STORAGE_KEY = 'maple-mvp-calculator.inputs.v1';
     const moneyNumber = new Intl.NumberFormat('ko-KR');
     const decimals = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 2 });
@@ -390,8 +400,32 @@
     const totalProfit = document.querySelector('#total-profit');
     const paybackBudgetField = document.querySelector('#payback-budget');
     const paybackBudgetError = document.querySelector('#payback-budget-error');
-    const cubePriceField = document.querySelector('#cube-price');
-    const cubePriceError = document.querySelector('#cube-price-error');
+    const rewardTable = document.querySelector('#reward-table');
+    const rewardRows = rewards.map(reward => {
+      const priceId = reward.priceId || `${reward.id}-price`;
+      const row = document.createElement('div');
+      row.className = 'reward-row';
+      row.innerHTML = `
+        <div class="reward-name"></div>
+        <div>
+          <label for="${reward.id}-credit">크레딧 가격</label>
+          <div class="control"><input id="${reward.id}-credit" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="크레딧"><span class="unit" aria-hidden="true">크레딧</span></div>
+          <p class="hint" hidden></p>
+        </div>
+        <div>
+          <label for="${priceId}">개당 경매장 시세</label>
+          <div class="control"><input id="${priceId}" data-input="price" inputmode="decimal" placeholder="예: 1억 5천만" maxlength="45" autocomplete="off"><span class="unit" aria-hidden="true">메소</span></div>
+          <p class="hint" hidden></p>
+        </div>
+        <dl class="reward-yield"><dt><label>1만 크레딧당 회수액</label></dt><dd>—</dd></dl>`;
+      row.querySelector('.reward-name').textContent = reward.name;
+      const [creditField, priceField] = row.querySelectorAll('input');
+      const [creditHint, priceHint] = row.querySelectorAll('.hint');
+      if (reward.credit) creditField.value = moneyNumber.format(reward.credit);
+      if (reward.price) priceField.value = moneyNumber.format(reward.price);
+      rewardTable.append(row);
+      return { ...reward, row, creditField, priceField, creditHint, priceHint, yieldCell: row.querySelector('dd'), nameCell: row.querySelector('.reward-name') };
+    });
     const paybackNote = document.querySelector('#payback-note');
     const paybackEarned = document.querySelector('#payback-earned');
     const paybackCount = document.querySelector('#payback-count');
@@ -438,7 +472,8 @@
       return { ...product, element, fields, hints, results };
     });
 
-    const savedFields = [rateField, feeField, totalBasisField, totalAmountField, totalItemField, paybackBudgetField, cubePriceField,
+    const savedFields = [rateField, feeField, totalBasisField, totalAmountField, totalItemField, paybackBudgetField,
+      ...rewardRows.flatMap(reward => [reward.creditField, reward.priceField]),
       ...rows.flatMap(row => [row.fields.cost, row.fields.price])];
 
     function formatInput(field, value) {
@@ -524,36 +559,68 @@
 
     function updatePayback(item, rate, fee) {
       const budget = parseWon(paybackBudgetField.value);
-      const unitPrice = parseMesos(cubePriceField.value);
-      const invalidPrice = cubePriceField.value.trim() !== '' && unitPrice === null;
       setHint(paybackBudgetField, paybackBudgetError, budget === null ? '결제액을 1원~10억원 사이로 입력하세요.' : '', budget === null);
-      setHint(cubePriceField, cubePriceError, invalidPrice ? '예: 150,000,000 · 1.5억 · 1억 5천만 (최대 10조)' : '', invalidPrice);
-
       const credits = budget === null ? null : Math.floor(budget * CREDIT_PERCENT / 100);
-      const cubes = credits === null ? null : Math.floor(credits / CUBE_CREDIT_COST);
-      const remainder = credits === null ? null : credits % CUBE_CREDIT_COST;
-      const baseProfit = budget !== null && item ? budget * item.itemProfit / item.cost : null;
-      let cubeCash = null;
-      if (cubes === 0) {
-        cubeCash = 0;
-      } else if (cubes !== null && unitPrice !== null && rate !== null) {
-        cubeCash = settleMesos(unitPrice, fee) / EOK * rate * cubes;
+
+      const options = [];
+      let missing = 0;
+      for (const reward of rewardRows) {
+        const creditRaw = reward.creditField.value.trim();
+        const priceRaw = reward.priceField.value.trim();
+        const credit = creditRaw === '' ? null : parseWon(creditRaw);
+        const price = priceRaw === '' ? null : parseMesos(priceRaw);
+        setHint(reward.creditField, reward.creditHint, creditRaw !== '' && credit === null ? '1~10억 크레딧 사이로 입력하세요.' : '', creditRaw !== '' && credit === null);
+        setHint(reward.priceField, reward.priceHint, priceRaw !== '' && price === null ? '예: 150,000,000 · 1.5억 · 1억 5천만' : '', priceRaw !== '' && price === null);
+        reward.row.classList.remove('is-best');
+        reward.nameCell.textContent = reward.name;
+        if (credit === null || price === null || rate === null) {
+          reward.yieldCell.textContent = credit === null ? '크레딧 가격 입력' : price === null ? '시세 입력' : '—';
+          missing++;
+          continue;
+        }
+        const unitCash = settleMesos(price, fee) / EOK * rate;
+        const perCredit = unitCash / credit;
+        reward.yieldCell.textContent = won(perCredit * 10000);
+        options.push({ reward, credit, unitCash, perCredit });
       }
-      const combinedProfit = baseProfit !== null && cubeCash !== null ? baseProfit + cubeCash : null;
+      options.sort((a, b) => b.perCredit - a.perCredit);
+      if (options.length) {
+        options[0].reward.row.classList.add('is-best');
+        const badge = document.createElement('span');
+        badge.className = 'reward-badge';
+        badge.textContent = '최고 효율';
+        options[0].reward.nameCell.append(badge);
+      }
+
+      let remainder = credits;
+      let rewardCash = null;
+      const plan = [];
+      if (credits !== null && options.length) {
+        rewardCash = 0;
+        for (const option of options) {
+          const count = Math.floor(remainder / option.credit);
+          if (count <= 0) continue;
+          remainder -= count * option.credit;
+          rewardCash += count * option.unitCash;
+          plan.push(`${option.reward.name} ${moneyNumber.format(count)}개`);
+        }
+      }
+      const baseProfit = budget !== null && item ? budget * item.itemProfit / item.cost : null;
+      const combinedProfit = baseProfit !== null && rewardCash !== null ? baseProfit + rewardCash : null;
 
       if (!item) {
         paybackNote.textContent = '위의 총액 손익에서 적용할 품목을 선택하고 품목 시세를 입력하세요.';
-      } else if (cubes > 0 && unitPrice === null) {
-        paybackNote.textContent = `적용 품목 ${item.name} · 큐브 시세를 입력하면 최종 손익이 표시됩니다.`;
+      } else if (!options.length) {
+        paybackNote.textContent = `적용 품목 ${item.name} · 크레딧샵 품목의 크레딧 가격과 시세를 입력하면 최종 손익이 표시됩니다.`;
       } else {
-        paybackNote.textContent = `적용 품목 ${item.name} · 회수율 ${percent(item.recovery)}`;
+        paybackNote.textContent = `적용 품목 ${item.name} · 회수율 ${percent(item.recovery)} · 페이백 최고 효율 ${options[0].reward.name}`;
       }
 
       setResult(paybackEarned, credits === null ? '—' : `${moneyNumber.format(credits)} 크레딧`);
-      setResult(paybackCount, cubes === null ? '—' : `${moneyNumber.format(cubes)}개`);
+      setResult(paybackCount, rewardCash === null ? '—' : plan.length ? plan.join(' + ') : '구매 불가');
       setResult(paybackRemainder, remainder === null ? '—' : `${moneyNumber.format(remainder)} 크레딧`);
       setResult(paybackBase, profit(baseProfit), baseProfit);
-      setResult(paybackCash, cubeCash === null ? '—' : won(cubeCash));
+      setResult(paybackCash, rewardCash === null ? '—' : won(rewardCash));
       setResult(paybackProfit, profit(combinedProfit), combinedProfit);
     }
 
